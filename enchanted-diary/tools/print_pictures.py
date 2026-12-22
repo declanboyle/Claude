@@ -11,6 +11,8 @@ for test in json.loads((folder / "manifest.json").read_text()):
             continue
         small = Path("/tmp/small.jpg")
         subprocess.run(["sips", "-Z", "1100", "-s", "format", "jpeg", "-s", "formatOptions", "55", str(source), "--out", str(small)], capture_output=True, check=True)
+        if a["suggestedHumanReadableName"].startswith("Screenshot"):
+            continue  # XCTest's own, one for every step
         name = a["suggestedHumanReadableName"].split("_")[0]
         data = base64.b64encode(small.read_bytes()).decode()
         for n, start in enumerate(range(0, len(data), 4000)):

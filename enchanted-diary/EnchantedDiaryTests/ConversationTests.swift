@@ -98,6 +98,9 @@ final class ConversationTests: XCTestCase {
         XCTAssertGreaterThan(second.layout().lines[0].minY, canvas.ink.bounds.maxY)
         let seen = try await provider("seen")["messages"] as! [[String: Any]]
         XCTAssertEqual(seen.map { $0["role"] as! String }, ["user", "assistant", "user"])
+        let spoken = (canvas.accessibilityElements ?? []).compactMap { $0 as? UIAccessibilityElement }
+        XCTAssertEqual(spoken.map(\.accessibilityLabel), [entry.replyText, second.replyText], "VoiceOver can read the replies")
+        XCTAssertTrue(spoken.allSatisfy { $0.accessibilityFrame.height > 20 })
         keepPicture("conversation")
     }
 

@@ -124,14 +124,14 @@ final class PageCanvas: UIView {
         canvas.drawing = ink
         isLoading = false
         undo.removeAllActions()
-        replies.show(shown)
-        updateContentHeight()
+        show(replies: shown)
         canvas.contentOffset = .zero
         align()
     }
 
     func show(replies shown: [ReplyInkView.Reply]) {
         replies.show(shown)
+        accessibilityElements = [canvas] + replies.spokenReplies(in: self)
         updateContentHeight()
     }
 

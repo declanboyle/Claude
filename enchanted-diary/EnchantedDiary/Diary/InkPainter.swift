@@ -109,15 +109,30 @@ final class ReplyInkView: UIView {
         }
         self.replies = replies
         refresh()
-        accessibilityElements = replies.map { reply in
-            let element = UIAccessibilityElement(accessibilityContainer: self)
+    }
+
+    /// The replies as VoiceOver should meet them. The page offers these itself, since this view lies beneath the canvas.
+    func spokenReplies(in container: UIView) -> [UIAccessibilityElement] {
+        replies.map { reply in
+            let element = SpokenReply(accessibilityContainer: container)
+            element.view = self
+            element.area = reply.lines.reduce(CGRect.null) {
+                $0.union(CGRect(x: $1.minX, y: $1.minY, width: $1.maxX - $1.minX, height: $1.maxY - $1.minY))
+            }
             element.accessibilityLabel = reply.text
             element.accessibilityIdentifier = "diary-reply"
             element.accessibilityTraits = .staticText
-            element.accessibilityFrameInContainerSpace = reply.lines.reduce(CGRect.null) {
-                $0.union(CGRect(x: $1.minX, y: $1.minY, width: $1.maxX - $1.minX, height: $1.maxY - $1.minY))
-            }
             return element
+        }
+    }
+
+    /// Works out its frame when asked, so that it stays right as the page scrolls.
+    private final class SpokenReply: UIAccessibilityElement {
+        weak var view: UIView?
+        var area = CGRect.null
+        override var accessibilityFrame: CGRect {
+            get { view.map { UIAccessibility.convertToScreenCoordinates(area, in: $0) } ?? .zero }
+            set {}
         }
     }
 

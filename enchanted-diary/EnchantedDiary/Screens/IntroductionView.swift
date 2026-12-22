@@ -53,23 +53,39 @@ struct IntroductionView: View {
 /// Text that writes itself, in the diary's hand.
 private struct WrittenOut: View {
     let text: String
-    @State private var began = Date.now
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { context, size in
-                let area = WritingArea(left: 4, right: size.width - 4, top: 0, bottom: 10_000)
-                let layout = ReplyInk(hand: .named(.correspondent), size: 58, penWidth: 2.3, seed: 5).layout(text, first: area, following: area)
-                let time = reduceMotion ? .infinity : timeline.date.timeIntervalSince(began) - 0.4
-                context.withCGContext { cg in
-                    for line in layout.lines { InkPainter.draw(line, until: time, color: DiaryInk.blueBlack.color, paper: DiaryPaper.ivory.color, in: cg) }
-                }
-            }
+        GeometryReader { proxy in
+            let area = WritingArea(left: 4, right: proxy.size.width - 4, top: 0, bottom: 10_000)
+            MovingPen(layout: ReplyInk(hand: .named(.correspondent), size: 58, penWidth: 2.3, seed: 5).layout(text, first: area, following: area))
         }
         .frame(height: 150)
         .accessibilityElement()
         .accessibilityLabel(text)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Redraws only while there is something left to write.
+private struct MovingPen: View {
+    let layout: ReplyLayout
+    @State private var began = Date.now
+    @State private var isFinished = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let isStill = isFinished || reduceMotion
+        TimelineView(.animation(paused: isStill)) { timeline in
+            Canvas { context, _ in
+                let time = isStill ? .infinity : timeline.date.timeIntervalSince(began) - 0.4
+                context.withCGContext { cg in
+                    for line in layout.lines { InkPainter.draw(line, until: time, color: DiaryInk.blueBlack.color, paper: DiaryPaper.ivory.color, in: cg) }
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(layout.duration + 0.5))
+            isFinished = true
+        }
     }
 }

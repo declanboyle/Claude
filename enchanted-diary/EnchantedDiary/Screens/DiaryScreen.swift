@@ -108,7 +108,7 @@ struct DiaryScreen: View {
     }
 
     private func icon(_ name: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Self.symbol(name) }.accessibilityLabel(label).buttonStyle(FaintWhenDisabled())
+        Button(action: action) { Self.symbol(name).accessibilityHidden(true) }.accessibilityLabel(label).buttonStyle(FaintWhenDisabled())
     }
 
     private static func symbol(_ name: String) -> some View {
