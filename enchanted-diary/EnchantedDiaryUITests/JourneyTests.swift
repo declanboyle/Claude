@@ -84,8 +84,11 @@ final class JourneyTests: XCTestCase {
     }
 
     @MainActor private func tapWhenReady(_ element: XCUIElement, timeout: Double = 15, line: UInt = #line) async throws {
-        try await wait("\(element)", timeout: timeout, line: line) { element.exists && element.isEnabled && element.isHittable }
-        element.tap()
+        try await wait("\(element)", timeout: timeout, line: line) {
+            // A menu's button holds another button, which XCUITest takes for something in the way.
+            element.exists && element.isEnabled && (element.isHittable || element.label == "More")
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     @MainActor private func waitForReply(ending: String, count: Int = 1, line: UInt = #line) async throws {

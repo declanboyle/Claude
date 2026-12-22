@@ -18,7 +18,7 @@ struct IntroductionView: View {
         VStack(alignment: .leading, spacing: 26) {
             HStack {
                 Spacer()
-                Button("Skip") { finish() }.frame(minWidth: 44, minHeight: 44)
+                Button { finish() } label: { Text("Skip").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
             }
             Spacer()
             WrittenOut(text: Self.steps[step].ink).id(step)

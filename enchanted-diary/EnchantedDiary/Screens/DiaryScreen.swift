@@ -77,10 +77,11 @@ struct DiaryScreen: View {
                 Text(notice.text).font(.system(.callout, design: .serif)).foregroundStyle(Style.control)
                     .accessibilityIdentifier("notice")
                 if let action = notice.action {
-                    Button(title(of: action)) { perform(action) }
-                        .font(.system(.callout, design: .serif).weight(.medium))
-                        .foregroundStyle(Style.text)
-                        .frame(minHeight: 44)
+                    Button { perform(action) } label: {
+                        Text(title(of: action)).font(.system(.callout, design: .serif).weight(.medium))
+                            .foregroundStyle(Style.text)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
                 }
             }
             .padding(.horizontal, 20)
