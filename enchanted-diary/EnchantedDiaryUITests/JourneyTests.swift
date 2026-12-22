@@ -84,12 +84,13 @@ final class JourneyTests: XCTestCase {
     }
 
     /// Touches the middle of `element`, as a finger would. With `until`, checks that it had its effect, and touches again if not.
-    /// XCUITest's `isHittable` is waited for but not relied on: it is wrong about menus, and sometimes after a keyboard has been up.
+    /// XCUITest's `isHittable` is not consulted: it is wrong about menus, and raises errors about controls that are fading in.
     @MainActor private func tapWhenReady(_ element: XCUIElement, line: UInt = #line, until done: (() -> Bool)? = nil) async throws {
         try await wait("\(element)", timeout: 15, line: line) { element.exists && element.isEnabled }
-        for _ in 0..<15 where !element.isHittable { try await Task.sleep(for: .milliseconds(200)) }
+        // Controls return, and accept touches, about a second after the pen lifts.
+        try await Task.sleep(for: .milliseconds(1400))
         for attempt in 1...3 {
-            if attempt > 1 { print("TAP retried, line \(line), hittable \(element.exists && element.isHittable)") }
+            if attempt > 1 { print("TAP retried, line \(line)") }
             element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             guard let done else { return }
             let end = Date.now.addingTimeInterval(6)
@@ -167,7 +168,7 @@ final class JourneyTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         try await Task.sleep(for: .seconds(2))
         picture("09-landscape")
-        try check(app.buttons["Library"].isHittable)
+        try check(app.windows.firstMatch.frame.contains(app.buttons["Library"].frame), "the controls stay on screen when turned")
         XCUIDevice.shared.orientation = .portrait
         try await Task.sleep(for: .seconds(1))
 
@@ -187,7 +188,8 @@ final class JourneyTests: XCTestCase {
         try await tapWhenReady(app.buttons["Settings"])
         try check(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         picture("11-settings")
-        for _ in 0..<6 where !app.buttons["What the diary remembers"].isHittable { app.swipeUp() }
+        let remembers = app.buttons["What the diary remembers"]
+        for _ in 0..<6 where !remembers.exists || remembers.frame.maxY > app.windows.firstMatch.frame.maxY - 80 { app.swipeUp() }
         try await tapWhenReady(app.buttons["What the diary remembers"])
         try await tapWhenReady(app.buttons["Yes"].firstMatch)
         try check(app.staticTexts["You are testing an old book."].waitForExistence(timeout: 5))
