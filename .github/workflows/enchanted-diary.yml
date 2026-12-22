@@ -22,7 +22,7 @@ jobs:
         working-directory: enchanted-diary/server
       - run: docker build server
   core:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +68,7 @@ jobs:
         if: always()
         with: { name: "pictures ${{ matrix.name }}", path: /tmp/pictures, if-no-files-found: ignore }
   device-build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
