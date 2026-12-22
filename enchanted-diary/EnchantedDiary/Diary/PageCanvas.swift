@@ -1,6 +1,7 @@
 import DiaryCore
 import PencilKit
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 @MainActor
 protocol PageCanvasDelegate: AnyObject {
