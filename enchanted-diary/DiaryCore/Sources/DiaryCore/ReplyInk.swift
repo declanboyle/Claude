@@ -137,7 +137,7 @@ public struct ReplyInk: Sendable {
     }
 
     private func spaceWidth(before word: Int) -> Double {
-        size * (0.27 + 0.09 * noise(UInt64(word), 17))
+        size * (0.32 + 0.09 * noise(UInt64(word), 17))
     }
 
     private func split(_ word: String, toFit width: Double) -> [String] {

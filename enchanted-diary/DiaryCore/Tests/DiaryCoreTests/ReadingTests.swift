@@ -4,7 +4,7 @@ import XCTest
 final class ReadingTests: XCTestCase {
     let dictionary: Set = ["i", "have", "been", "thinking", "about", "you", "today", "hello", "tell", "me", "why", "again", "tomorrow", "and", "then", "it's"]
     func line(_ text: String, _ y: Double, x: Double = 0, confidence: Double = 0.9) -> RecognizedLine {
-        RecognizedLine(text: text, confidence: confidence, x: x, y: y, width: 100, height: 20)
+        RecognizedLine(text: text, confidence: confidence, x: x, y: y, width: Double(text.count) * 9, height: 20)
     }
     func judge(_ lines: [RecognizedLine]) -> Reading { ReadingJudge.judge(lines) { dictionary.contains($0) } }
 
@@ -45,6 +45,15 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(ReadingJudge.inkRead(within + beyond, in: lines), 0.5)
         XCTAssertEqual(ReadingJudge.judge(lines, inkRead: 1) { _ in true }.verdict, .clear)
         XCTAssertEqual(ReadingJudge.judge(lines, inkRead: 0.5) { _ in true }.verdict, .doubtful)
+    }
+    func testDoubtsTooFewLettersForTheSpace() {
+        func verdict(_ text: String, width: Double) -> Reading.Verdict {
+            ReadingJudge.judge([RecognizedLine(text: text, confidence: 1, x: 0, y: 0, width: width, height: 50)]) { _ in true }.verdict
+        }
+        XCTAssertEqual(verdict("star ten among about our", width: 480), .clear)
+        XCTAssertEqual(verdict("star ten among about our", width: 1000), .doubtful)
+        XCTAssertEqual(verdict("TELL ME WHY", width: 550), .clear)
+        XCTAssertEqual(verdict("Hi", width: 90), .clear)
     }
     func testJoiningPages() {
         let clear = Reading(text: "a", verdict: .clear), none = Reading(text: "", verdict: .illegible)

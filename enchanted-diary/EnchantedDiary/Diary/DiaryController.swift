@@ -75,7 +75,7 @@ final class DiaryController {
         var follows = true
         var line = -1
         var lastSave = Date.now
-        var lastLayout = Date.distantPast
+        var nextLayout = 0.0
         var failure: Notice?
     }
 
@@ -519,9 +519,13 @@ final class DiaryController {
         let writesSlowly = preferences.animates && !live.hurried && !UIAccessibility.isReduceMotionEnabled
 
         // Take in whatever has arrived since the last frame.
-        let text = live.arrived ? entry.replyText : WritableText.settledPrefix(of: entry.replyText)
-        if text != live.laidOutText, live.arrived || Date.now.timeIntervalSince(live.lastLayout) > 0.12 {
-            live.lastLayout = .now
+        // Laying out is the costly part, so it waits until the pen is about to need more.
+        let needsMore = (preferences.animates || live.hurried) && live.layout.duration - live.time < 1.5
+            && CACurrentMediaTime() > live.nextLayout
+        let text = live.arrived ? entry.replyText : needsMore ? WritableText.settledPrefix(of: entry.replyText) : live.laidOutText
+        if text != live.laidOutText {
+            let began = CACurrentMediaTime()
+            defer { live.nextLayout = CACurrentMediaTime() + max(0.12, 5 * (CACurrentMediaTime() - began)) }
             live.layout = entry.layout(of: text)
             live.laidOutText = text
             while entry.replyPages.count < live.layout.pageCount {

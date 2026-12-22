@@ -58,7 +58,11 @@ public enum ReadingJudge {
         let unknown = checkable.filter { !isWord($0.lowercased().replacingOccurrences(of: "’", with: "'")) }.count
         let unknownShare = checkable.isEmpty ? 0 : Double(unknown) / Double(checkable.count)
 
-        let trusted = confidence >= 0.4 && inkRead >= 0.85 && (unknownShare <= 0.2 || (unknown == 1 && checkable.count >= 3))
+        // Too few letters for the space they fill means some were passed over. Capitals are naturally wide.
+        let em = lines.reduce(0) { $0 + $1.width / max($1.height, 1) } / Double(max(letters, 1))
+        let sparse = !shouted && letters >= 8 && em > 0.65
+
+        let trusted = !sparse && confidence >= 0.4 && inkRead >= 0.85 && (unknownShare <= 0.2 || (unknown == 1 && checkable.count >= 3))
         return Reading(text: text, verdict: trusted ? .clear : .doubtful)
     }
 

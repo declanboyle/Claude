@@ -95,6 +95,10 @@ def resample(p):
     return out
 
 
+# Extra room after letters the source sets so tightly that the next one lands inside them.
+LOOSEN = {"correspondent": {"d": 80, "k": 50}}
+
+
 def main(src, dst):
     Path(dst).mkdir(parents=True, exist_ok=True)
     for stem, (hid, size) in HANDS.items():
@@ -111,6 +115,8 @@ def main(src, dst):
                     s = [s[0], (s[0][0] + 6, s[0][1])]
                 strokes.append([round(c) for pt in resample(smooth(s)) for c in pt])
             glyphs[u] = {"a": round(float(g.get("horiz-adv-x") or 378)), "s": strokes}
+        for letter, room in LOOSEN.get(hid, {}).items():
+            glyphs[letter]["a"] += room
         # Glyphs the sources lack, composed from ones they have.
         glyphs["\u2019"] = glyphs["'"]; glyphs["\u2018"] = glyphs["'"]
         dot = glyphs["."]
