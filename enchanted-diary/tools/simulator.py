@@ -11,6 +11,7 @@ kind = next(d["identifier"] for d in state["devicetypes"] if d["name"] == name)
 runtimes = [r for r in state["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"
             and any(d["identifier"] == kind for d in r["supportedDeviceTypes"])]
 runtimes.sort(key=lambda r: [int(n) for n in r["version"].split(".")], reverse=True)
+print(name, "on iOS", runtimes[0]["version"], file=sys.stderr)
 for runtime in runtimes:
     for device in state["devices"].get(runtime["identifier"], []):
         if device["name"] == name and device["isAvailable"]:

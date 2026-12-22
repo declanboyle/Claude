@@ -1,6 +1,7 @@
 # Testing
 
-Everything below ran on GitHub Actions (`.github/workflows/enchanted-diary.yml`): iPad simulators on iPadOS 18, Xcode 16.4.
+Everything below ran on GitHub Actions (`.github/workflows/enchanted-diary.yml`): iPad simulators, Xcode 16.4.
+All of it passed together in [run 50972268887](https://github.com/declanboyle/Claude/actions/runs/50972268887) on 22 December 2026.
 **Nothing here has run on a physical iPad, with a real Apple Pencil, or against the real Claude API.** Those are listed under
 [Not tested](#not-tested).
 
@@ -62,6 +63,7 @@ One sentence, in three joined hands at two sizes each. These are drawn by the ap
 
 ## Not tested
 
+- A particular iPadOS version. The simulators ran the newest one on the test Mac, which was not recorded; iPadOS 17, the oldest supported, was not tried.
 - A real iPad, and so battery, heat, frame rate and how the ink feels.
 - Apple Pencil: pressure, tilt, palm rejection, double-tap, squeeze, and the switch from finger to Pencil.
 - Replies, memory suggestions and handwriting reading by the real Claude, including tone and how long they take.
@@ -75,5 +77,5 @@ One sentence, in three joined hands at two sizes each. These are drawn by the ap
 - Joined-up writing will often need confirming, or permission for Claude to read an image of the entry.
 - A wrong reading can still slip through. **More › What the diary read** shows the words and lets you change them.
 - The diary writes in the Latin alphabet only. Other scripts are romanised.
-- Diaries stay on one iPad: there is no sync. Use **Settings › Export** to keep a copy.
+- Diaries stay on one iPad: there is no sync. Use **Settings › Export everything** to keep a copy.
 - The interface is always light.
