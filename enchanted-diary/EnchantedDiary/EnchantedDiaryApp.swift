@@ -128,8 +128,8 @@ struct QuietButtonStyle: ButtonStyle {
             .padding(.horizontal, 18).frame(minHeight: 44)
             .background(Capsule().fill(Style.raised.opacity(0.7)))
             .overlay(Capsule().strokeBorder(Style.control.opacity(0.35), lineWidth: 0.8))
-            // A little beyond the outline: a near miss would otherwise leave a mark on the page.
-            .contentShape(Rectangle().inset(by: -7))
+            // Out to the corners: a near miss would otherwise leave a mark on the page.
+            .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.5 : 1)
     }
 }

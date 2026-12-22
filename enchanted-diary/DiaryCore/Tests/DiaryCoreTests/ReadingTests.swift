@@ -55,11 +55,16 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(verdict("TELL ME WHY", width: 550), .clear)
         XCTAssertEqual(verdict("Hi", width: 90), .clear)
     }
-    func testAgreement() {
-        XCTAssertEqual(ReadingJudge.agreement("What makes a good life?", "what makes a good life"), 1)
-        XCTAssertEqual(ReadingJudge.agreement("a a b", "a b c"), 2.0 / 3, accuracy: 1e-9)
-        XCTAssertEqual(ReadingJudge.agreement("some ass", ""), 0)
-        XCTAssertEqual(ReadingJudge.agreement("?", "?"), 1)
+    func testASecondLookSettlesOrDoubts() {
+        func settle(_ first: String, _ second: String) -> Reading {
+            ReadingJudge.judge([line(first, 0)], again: [line(second, 0)]) { ["tell", "me", "why", "some", "ass", "last", "week"].contains($0) }
+        }
+        XCTAssertEqual(settle("Tell me why", "tell me why?"), Reading(text: "Tell me why", verdict: .clear))
+        XCTAssertEqual(settle("lell me why", "Tell me why"), Reading(text: "Tell me why", verdict: .clear))
+        XCTAssertEqual(settle("Tell me why", "lell me why"), Reading(text: "Tell me why", verdict: .clear))
+        XCTAssertEqual(settle("Tell me why some ass", "Tell me last week").verdict, .doubtful)
+        XCTAssertEqual(settle("Tell me why", "").verdict, .doubtful)
+        XCTAssertEqual(settle("?", "?").verdict, .clear)
     }
     func testJoiningPages() {
         let clear = Reading(text: "a", verdict: .clear), none = Reading(text: "", verdict: .illegible)

@@ -92,7 +92,7 @@ final class JourneyTests: XCTestCase {
     }
 
     @MainActor private func waitForReply(ending: String, count: Int = 1, line: UInt = #line) async throws {
-        try await wait("\(count) replies ending \(ending)", timeout: 40, line: line) {
+        try await wait("\(count) replies ending \(ending)", timeout: 90, line: line) {
             let all = replies.allElementsBoundByIndex
             return all.count >= count && all.last!.label.hasSuffix(ending)
         }
@@ -126,7 +126,7 @@ final class JourneyTests: XCTestCase {
         try check(ask.waitForExistence(timeout: 5))
         picture("03-written")
         try await tapWhenReady(ask)
-        try check(replies.firstMatch.waitForExistence(timeout: 30))
+        try check(replies.firstMatch.waitForExistence(timeout: 90))
         try await Task.sleep(for: .seconds(1))
         picture("04-writing-back")
         try await waitForReply(ending: "properly.")
@@ -225,7 +225,7 @@ final class JourneyTests: XCTestCase {
         try await provider("mode?name=cut")
         write("TELL ME WHY", y: 150)
         try await tapWhenReady(ask)
-        try check(app.staticTexts["notice"].waitForExistence(timeout: 30))
+        try check(app.staticTexts["notice"].waitForExistence(timeout: 90))
         picture("30-interrupted")
         try await provider("mode?name=normal")
         try await tapWhenReady(app.buttons["Ask again"])

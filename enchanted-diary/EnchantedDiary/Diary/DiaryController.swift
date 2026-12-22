@@ -267,6 +267,7 @@ final class DiaryController {
         guard !captured.isEmpty else { return }
         notice = nil
         phase = .reading
+        showThinkingDot()
         asking = Task { await read(captured) }
     }
 
@@ -291,6 +292,7 @@ final class DiaryController {
 
         guard reading.verdict == .clear else {
             phase = .idle
+            canvas?.showThinking(at: nil, color: .clear)
             let image = captured.first.flatMap { HandwritingReader.image(of: $0.ink, longestSide: 1600, scale: 2) }
             doubt = Doubt(image: image, reading: reading, captured: captured)
             return
@@ -609,7 +611,7 @@ final class DiaryController {
     }
 
     private func showThinkingDot() {
-        guard phase == .thinking else { return }
+        guard phase == .reading || phase == .thinking else { return }
         let start = replyStart
         canvas?.showThinking(at: min(start, Sheet.bottom - 30), color: preferences.diaryInk.color)
         canvas?.reveal(from: min(start, Sheet.bottom - 60), to: min(start + 60, Sheet.bottom))

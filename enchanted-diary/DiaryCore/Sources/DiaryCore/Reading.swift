@@ -38,12 +38,26 @@ public enum ReadingJudge {
     /// `inkRead` is the share of the ink lying within those lines: words skipped by recognition leave no other trace.
     /// `isWord` should answer whether a lowercase word is in the dictionary.
     public static func judge(_ lines: [RecognizedLine], inkRead: Double = 1, isWord: (String) -> Bool) -> Reading {
+        weigh(lines, inkRead: inkRead, isWord: isWord).reading
+    }
+
+    /// Settles between two looks at the same ink. A right reading comes out much the same however the ink is shown;
+    /// an invented one rarely does. Where they differ by a word, the one made of real words is likelier.
+    public static func judge(_ lines: [RecognizedLine], again: [RecognizedLine], inkRead: Double = 1, isWord: (String) -> Bool) -> Reading {
+        let first = weigh(lines, inkRead: inkRead, isWord: isWord)
+        guard first.reading.verdict == .clear else { return first.reading }
+        let second = weigh(again, inkRead: 1, isWord: isWord)
+        guard agree(first.reading.text, second.reading.text) else { return Reading(text: first.reading.text, verdict: .doubtful) }
+        return second.unknown < first.unknown ? Reading(text: second.reading.text, verdict: .clear) : first.reading
+    }
+
+    private static func weigh(_ lines: [RecognizedLine], inkRead: Double, isWord: (String) -> Bool) -> (reading: Reading, unknown: Int) {
         let text = assemble(lines)
         guard text.contains(where: \.isLetter) || text.contains(where: \.isNumber) else {
             // A lone "?" or "!" is a perfectly good entry.
             let marks = text.trimmingCharacters(in: .whitespacesAndNewlines)
             let isMark = !marks.isEmpty && marks.allSatisfy { "?!".contains($0) }
-            return Reading(text: marks, verdict: isMark && inkRead >= 0.85 ? .clear : marks.isEmpty ? .illegible : .doubtful)
+            return (Reading(text: marks, verdict: isMark && inkRead >= 0.85 ? .clear : marks.isEmpty ? .illegible : .doubtful), 0)
         }
         let letters = lines.reduce(0) { $0 + $1.text.count }
         let confidence = lines.reduce(0) { $0 + $1.confidence * Double($1.text.count) } / Double(max(letters, 1))
@@ -63,23 +77,22 @@ public enum ReadingJudge {
         let sparse = !shouted && letters >= 8 && em > 0.65
 
         let trusted = !sparse && confidence >= 0.4 && inkRead >= 0.85 && (unknownShare <= 0.2 || (unknown == 1 && checkable.count >= 3))
-        return Reading(text: text, verdict: trusted ? .clear : .doubtful)
+        return (Reading(text: text, verdict: trusted ? .clear : .doubtful), unknown)
     }
 
-    /// How far two readings of the same ink contain the same words, from 0 to 1.
-    /// A right reading comes out the same however the ink is shown; an invented one rarely does.
-    public static func agreement(_ a: String, _ b: String) -> Double {
+    /// Whether two readings have at least 70% of their words in common, or differ by one word in three or more.
+    static func agree(_ a: String, _ b: String) -> Bool {
         func words(_ text: String) -> [String] { text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) }
         let first = words(a)
         var second = words(b)
         let most = max(first.count, second.count)
-        guard most > 0 else { return a == b ? 1 : 0 }
+        guard most > 0 else { return a == b }
         let shared = first.filter { word in
             guard let index = second.firstIndex(of: word) else { return false }
             second.remove(at: index)
             return true
-        }
-        return Double(shared.count) / Double(most)
+        }.count
+        return Double(shared) >= 0.7 * Double(most) || (most >= 3 && shared == most - 1)
     }
 
     /// The share of `points` on the ink that fall within, or just outside, a recognised line.
