@@ -83,12 +83,22 @@ final class JourneyTests: XCTestCase {
         }
     }
 
-    @MainActor private func tapWhenReady(_ element: XCUIElement, timeout: Double = 15, line: UInt = #line) async throws {
-        try await wait("\(element)", timeout: timeout, line: line) {
-            // A menu's button holds another button, which XCUITest takes for something in the way.
-            element.exists && element.isEnabled && (element.isHittable || element.label == "More")
+    /// Touches the middle of `element`, as a finger would. With `until`, checks that it had its effect, and touches again if not.
+    /// XCUITest's `isHittable` is waited for but not relied on: it is wrong about menus, and sometimes after a keyboard has been up.
+    @MainActor private func tapWhenReady(_ element: XCUIElement, line: UInt = #line, until done: (() -> Bool)? = nil) async throws {
+        try await wait("\(element)", timeout: 15, line: line) { element.exists && element.isEnabled }
+        for _ in 0..<15 where !element.isHittable { try await Task.sleep(for: .milliseconds(200)) }
+        for attempt in 1...3 {
+            if attempt > 1 { print("TAP retried, line \(line), hittable \(element.exists && element.isHittable)") }
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            guard let done else { return }
+            let end = Date.now.addingTimeInterval(6)
+            while Date.now < end {
+                if done() { return }
+                try await Task.sleep(for: .milliseconds(200))
+            }
         }
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        try check(false, "touching \(element) did nothing", line: line)
     }
 
     @MainActor private func waitForReply(ending: String, count: Int = 1, line: UInt = #line) async throws {
@@ -107,16 +117,16 @@ final class JourneyTests: XCTestCase {
         picture("01-introduction")
         for step in 1...3 {
             try check(app.staticTexts["\(step) of 4"].waitForExistence(timeout: 5))
-            try await tapWhenReady(app.buttons["Continue"])
+            try await tapWhenReady(app.buttons["Continue"]) { app.staticTexts["\(step + 1) of 4"].exists }
         }
-        try await tapWhenReady(app.buttons["Connect the diary"])
+        try await tapWhenReady(app.buttons["Connect the diary"]) { app.textFields["server-address"].exists }
         let address = app.textFields["server-address"]
         try check(address.waitForExistence(timeout: 5))
         address.tap(); address.typeText("127.0.0.1:8787")
         let token = app.secureTextFields["server-token"]
         token.tap(); token.typeText("ui-test-token-ui-test-token")
         try await tapWhenReady(app.buttons["Connect"])
-        try await tapWhenReady(app.buttons["Begin writing"])
+        try await tapWhenReady(app.buttons["Begin writing"]) { app.buttons["Library"].exists }
 
         // A blank page, then words.
         try check(app.buttons["Library"].waitForExistence(timeout: 5))
@@ -125,7 +135,7 @@ final class JourneyTests: XCTestCase {
         write("TELL ME WHY", y: 150)
         try check(ask.waitForExistence(timeout: 5))
         picture("03-written")
-        try await tapWhenReady(ask)
+        try await tapWhenReady(ask) { !ask.exists }
         try check(replies.firstMatch.waitForExistence(timeout: 90))
         try await Task.sleep(for: .seconds(1))
         picture("04-writing-back")
@@ -135,15 +145,15 @@ final class JourneyTests: XCTestCase {
         picture("05-answered")
 
         // What was read from the finger's strokes, by Vision, for real.
-        try await tapWhenReady(app.buttons["More"])
+        try await tapWhenReady(app.buttons["More"]) { app.buttons["What the diary read"].exists }
         try await tapWhenReady(app.buttons["What the diary read"])
         try check(app.staticTexts["TELL ME WHY"].waitForExistence(timeout: 5), app.debugDescription)
         picture("06-transcript")
-        try await tapWhenReady(app.buttons["Close"])
+        try await tapWhenReady(app.buttons["Close"]) { !app.buttons["Close"].exists }
 
         // Carry on beneath the reply.
         write("WHY ME", y: replies.firstMatch.frame.maxY + 40)
-        try await tapWhenReady(ask)
+        try await tapWhenReady(ask) { !ask.exists }
         try await waitForReply(ending: "properly.", count: 2)
         try await Task.sleep(for: .seconds(7))
         picture("07-second-exchange")
@@ -173,7 +183,7 @@ final class JourneyTests: XCTestCase {
         try await waitForReply(ending: "properly.", count: 2)
 
         // Settings, and the memory the diary asked to keep.
-        try await tapWhenReady(app.buttons["More"])
+        try await tapWhenReady(app.buttons["More"]) { app.buttons["Settings"].exists }
         try await tapWhenReady(app.buttons["Settings"])
         try check(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         picture("11-settings")
@@ -224,11 +234,11 @@ final class JourneyTests: XCTestCase {
         try check(app.buttons["Library"].waitForExistence(timeout: 20))
         try await provider("mode?name=cut")
         write("TELL ME WHY", y: 150)
-        try await tapWhenReady(ask)
+        try await tapWhenReady(ask) { !ask.exists }
         try check(app.staticTexts["notice"].waitForExistence(timeout: 90))
         picture("30-interrupted")
         try await provider("mode?name=normal")
-        try await tapWhenReady(app.buttons["Ask again"])
+        try await tapWhenReady(app.buttons["Ask again"]) { !app.buttons["Ask again"].exists }
         try await waitForReply(ending: "properly.")
     }
 }

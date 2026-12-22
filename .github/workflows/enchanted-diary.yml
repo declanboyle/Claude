@@ -56,7 +56,7 @@ jobs:
             -destination "id=$(python3 tools/simulator.py "${{ matrix.device }}")" \
             -only-testing:"${{ matrix.only }}" -resultBundlePath /tmp/result.xcresult \
             > /tmp/build.log 2>&1 || status=$?
-          grep -E "error:|warning: .*EnchantedDiary|VISION|PEN RATE|Test Case|Executed|\*\* " /tmp/build.log | sort -u | head -150 || true
+          grep -E "error:|warning: .*EnchantedDiary|VISION|^TAP|PEN RATE|Test Case|Executed|\*\* " /tmp/build.log | sort -u | head -150 || true
           grep "^TREE|" /tmp/build.log | cut -c1-220 | head -250 || true
           tail -5 /tmp/server.log
           exit ${status:-0}
