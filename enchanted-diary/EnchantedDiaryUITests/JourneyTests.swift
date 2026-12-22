@@ -118,16 +118,16 @@ final class JourneyTests: XCTestCase {
         picture("01-introduction")
         for step in 1...3 {
             try check(app.staticTexts["\(step) of 4"].waitForExistence(timeout: 5))
-            try await tapWhenReady(app.buttons["Continue"]) { app.staticTexts["\(step + 1) of 4"].exists }
+            try await tapWhenReady(app.buttons["Continue"]) { self.app.staticTexts["\(step + 1) of 4"].exists }
         }
-        try await tapWhenReady(app.buttons["Connect the diary"]) { app.textFields["server-address"].exists }
+        try await tapWhenReady(app.buttons["Connect the diary"]) { self.app.textFields["server-address"].exists }
         let address = app.textFields["server-address"]
         try check(address.waitForExistence(timeout: 5))
         address.tap(); address.typeText("127.0.0.1:8787")
         let token = app.secureTextFields["server-token"]
         token.tap(); token.typeText("ui-test-token-ui-test-token")
         try await tapWhenReady(app.buttons["Connect"])
-        try await tapWhenReady(app.buttons["Begin writing"]) { app.buttons["Library"].exists }
+        try await tapWhenReady(app.buttons["Begin writing"]) { self.app.buttons["Library"].exists }
 
         // A blank page, then words.
         try check(app.buttons["Library"].waitForExistence(timeout: 5))
@@ -136,7 +136,7 @@ final class JourneyTests: XCTestCase {
         write("TELL ME WHY", y: 150)
         try check(ask.waitForExistence(timeout: 5))
         picture("03-written")
-        try await tapWhenReady(ask) { !ask.exists }
+        try await tapWhenReady(ask) { !self.ask.exists }
         try check(replies.firstMatch.waitForExistence(timeout: 90))
         try await Task.sleep(for: .seconds(1))
         picture("04-writing-back")
@@ -146,15 +146,15 @@ final class JourneyTests: XCTestCase {
         picture("05-answered")
 
         // What was read from the finger's strokes, by Vision, for real.
-        try await tapWhenReady(app.buttons["More"]) { app.buttons["What the diary read"].exists }
+        try await tapWhenReady(app.buttons["More"]) { self.app.buttons["What the diary read"].exists }
         try await tapWhenReady(app.buttons["What the diary read"])
         try check(app.staticTexts["TELL ME WHY"].waitForExistence(timeout: 5), app.debugDescription)
         picture("06-transcript")
-        try await tapWhenReady(app.buttons["Close"]) { !app.buttons["Close"].exists }
+        try await tapWhenReady(app.buttons["Close"]) { !self.app.buttons["Close"].exists }
 
         // Carry on beneath the reply.
         write("WHY ME", y: replies.firstMatch.frame.maxY + 40)
-        try await tapWhenReady(ask) { !ask.exists }
+        try await tapWhenReady(ask) { !self.ask.exists }
         try await waitForReply(ending: "properly.", count: 2)
         try await Task.sleep(for: .seconds(7))
         picture("07-second-exchange")
@@ -184,7 +184,7 @@ final class JourneyTests: XCTestCase {
         try await waitForReply(ending: "properly.", count: 2)
 
         // Settings, and the memory the diary asked to keep.
-        try await tapWhenReady(app.buttons["More"]) { app.buttons["Settings"].exists }
+        try await tapWhenReady(app.buttons["More"]) { self.app.buttons["Settings"].exists }
         try await tapWhenReady(app.buttons["Settings"])
         try check(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         picture("11-settings")
@@ -236,11 +236,11 @@ final class JourneyTests: XCTestCase {
         try check(app.buttons["Library"].waitForExistence(timeout: 20))
         try await provider("mode?name=cut")
         write("TELL ME WHY", y: 150)
-        try await tapWhenReady(ask) { !ask.exists }
+        try await tapWhenReady(ask) { !self.ask.exists }
         try check(app.staticTexts["notice"].waitForExistence(timeout: 90))
         picture("30-interrupted")
         try await provider("mode?name=normal")
-        try await tapWhenReady(app.buttons["Ask again"]) { !app.buttons["Ask again"].exists }
+        try await tapWhenReady(app.buttons["Ask again"]) { !self.app.buttons["Ask again"].exists }
         try await waitForReply(ending: "properly.")
     }
 }
