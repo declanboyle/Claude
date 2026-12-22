@@ -50,7 +50,7 @@ public struct Recall: Sendable {
         }
         // A single common word in common is not a memory.
         let best = scores.map(\.score).max() ?? 0
-        var chosen = scores.filter { $0.score >= max(0.9, best * 0.3) }.sorted { $0.score > $1.score }.prefix(limit).map(\.index)
+        var chosen = scores.filter { $0.score >= max(0.45, best * 0.3) }.sorted { $0.score > $1.score }.prefix(limit).map(\.index)
 
         // Someone who wrote recently expects not to be met as a stranger.
         if let latest = past.indices.max(by: { past[$0].date < past[$1].date }), !chosen.contains(latest),

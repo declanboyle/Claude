@@ -24,3 +24,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift test --package-path DiaryCore
+  app:
+    name: app (${{ matrix.name }})
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: unit, device: "iPad Pro 11-inch (M4)", only: EnchantedDiaryTests }
+          - { name: journey 11, device: "iPad Pro 11-inch (M4)", only: EnchantedDiaryUITests }
+          - { name: journey mini, device: "iPad mini (A17 Pro)", only: EnchantedDiaryUITests/JourneyTests/testTheWholeJourney }
+          - { name: journey 13, device: "iPad Pro 13-inch (M4)", only: EnchantedDiaryUITests/JourneyTests/testTheWholeJourney }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the diary's server with a stand-in AI provider
+        working-directory: enchanted-diary/server
+        run: |
+          npm ci && npx tsc -p tsconfig.test.json
+          nohup node dist-test/test/e2e-server.js > /tmp/server.log 2>&1 &
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test -project EnchantedDiary.xcodeproj -scheme EnchantedDiary \
+            -destination "platform=iOS Simulator,name=${{ matrix.device }},OS=latest" \
+            -only-testing:"${{ matrix.only }}" -resultBundlePath /tmp/result.xcresult \
+            > /tmp/build.log 2>&1 || status=$?
+          grep -E "error:|warning: .*EnchantedDiary|VISION|PEN RATE|Test Case|Executed|\*\* " /tmp/build.log | sort -u | head -150 || true
+          tail -5 /tmp/server.log
+          exit ${status:-0}
+      - name: Pictures
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path /tmp/result.xcresult --output-path /tmp/pictures || exit 0
+          python3 tools/print_pictures.py /tmp/pictures "${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "pictures ${{ matrix.name }}", path: /tmp/pictures, if-no-files-found: ignore }
+  device-build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release build for a real iPad, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project EnchantedDiary.xcodeproj -scheme EnchantedDiary -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u; exit 1; }
+          grep -E "warning:" /tmp/build.log | sort -u | head -30 || true
+          mkdir -p /tmp/ipa/Payload && cp -R /tmp/dd/Build/Products/Release-iphoneos/EnchantedDiary.app /tmp/ipa/Payload/
+          cd /tmp/ipa && zip -qr EnchantedDiary-unsigned.ipa Payload && ls -lh EnchantedDiary-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: EnchantedDiary-unsigned, path: /tmp/ipa/EnchantedDiary-unsigned.ipa }

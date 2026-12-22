@@ -61,15 +61,15 @@ public struct ReplyInk: Sendable {
 
     public var lineHeight: Double { size * 1.12 }
     /// Room needed above the first baseline for tall letters.
-    var ascent: Double { size * 0.82 }
-    var descent: Double { size * 0.36 }
+    var ascent: Double { size * (hand.ascent + 0.05) }
+    var descent: Double { size * (hand.descent + 0.03) }
 
     /// The least height worth starting a reply in: two lines.
     public var minimumHeight: Double { ascent + lineHeight + descent }
 
     // Pen speed, in ems of travel per second, and pauses in seconds.
-    private static let speed = 30.0
-    private static let airSpeed = 55.0
+    private static let speed = 46.0
+    private static let airSpeed = 85.0
 
     public func layout(_ text: String, first: WritingArea, following: WritingArea) -> ReplyLayout {
         var lines: [InkLine] = []

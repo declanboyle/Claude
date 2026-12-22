@@ -20,6 +20,8 @@ public struct PenHand: Sendable {
 
     public let id: ID
     let glyphs: [Character: Glyph]
+    /// How far the tallest and deepest letters reach from the baseline, in ems.
+    let ascent, descent: Double
 
     public func canWrite(_ character: Character) -> Bool { glyphs[character] != nil }
 
@@ -63,6 +65,7 @@ public struct PenHand: Sendable {
                 }
             )
         }
-        return PenHand(id: id, glyphs: glyphs)
+        let heights = glyphs.filter { $0.key.isLetter && $0.key.isASCII }.values.flatMap(\.strokes).joined().map(\.y)
+        return PenHand(id: id, glyphs: glyphs, ascent: -(heights.min() ?? -0.8), descent: heights.max() ?? 0.3)
     }
 }
