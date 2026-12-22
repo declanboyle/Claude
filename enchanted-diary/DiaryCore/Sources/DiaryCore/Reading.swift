@@ -1,0 +1,98 @@
+import Foundation
+
+/// One line of handwriting as recognition saw it. Coordinates are from the top left, in any consistent unit.
+public struct RecognizedLine: Sendable, Equatable {
+    public var text: String
+    public var confidence: Double
+    public var x, y, width, height: Double
+    public init(text: String, confidence: Double, x: Double, y: Double, width: Double, height: Double) {
+        self.text = text; self.confidence = confidence
+        self.x = x; self.y = y; self.width = width; self.height = height
+    }
+    var middle: Double { y + height / 2 }
+}
+
+public struct Reading: Sendable, Equatable {
+    public enum Verdict: Sendable, Equatable {
+        /// Good enough to answer without asking.
+        case clear
+        /// Probably wrong somewhere. Confirm before answering.
+        case doubtful
+        /// Nothing usable was found.
+        case illegible
+    }
+    public var text: String
+    public var verdict: Verdict
+    public init(text: String, verdict: Verdict) { self.text = text; self.verdict = verdict }
+
+    /// Reads several pages of one entry as a whole. It is only as sure as its least sure page.
+    public static func joining(_ readings: [Reading]) -> Reading {
+        let text = readings.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n")
+        if text.isEmpty { return Reading(text: "", verdict: .illegible) }
+        return Reading(text: text, verdict: readings.allSatisfy { $0.verdict == .clear } ? .clear : .doubtful)
+    }
+}
+
+public enum ReadingJudge {
+    /// Assembles recognised lines into text and decides whether to trust it.
+    /// `isWord` should answer whether a lowercase word is in the dictionary.
+    public static func judge(_ lines: [RecognizedLine], isWord: (String) -> Bool) -> Reading {
+        let text = assemble(lines)
+        guard text.contains(where: \.isLetter) || text.contains(where: \.isNumber) else {
+            // A lone "?" or "!" is a perfectly good entry.
+            let marks = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isMark = !marks.isEmpty && marks.allSatisfy { "?!".contains($0) }
+            return Reading(text: marks, verdict: isMark ? .clear : marks.isEmpty ? .illegible : .doubtful)
+        }
+        let letters = lines.reduce(0) { $0 + $1.text.count }
+        let confidence = lines.reduce(0) { $0 + $1.confidence * Double($1.text.count) } / Double(max(letters, 1))
+
+        // Recognition can be confidently wrong, so also ask whether these are words at all.
+        // Capitalised words may be names, which no dictionary settles.
+        let words = text.split { !$0.isLetter && $0 != "'" && $0 != "’" }.map(String.init)
+        let shouted = text == text.uppercased()
+        let checkable = words.enumerated().filter { index, word in
+            word.count > 1 && (shouted || index == 0 || word.first?.isLowercase == true)
+        }.map(\.element)
+        let unknown = checkable.filter { !isWord($0.lowercased().replacingOccurrences(of: "’", with: "'")) }.count
+        let unknownShare = checkable.isEmpty ? 0 : Double(unknown) / Double(checkable.count)
+
+        let trusted = confidence >= 0.4 && (unknownShare <= 0.2 || (unknown == 1 && checkable.count >= 3))
+        return Reading(text: text, verdict: trusted ? .clear : .doubtful)
+    }
+
+    /// Puts lines in reading order, joining wrapped lines and keeping paragraph breaks.
+    static func assemble(_ lines: [RecognizedLine]) -> String {
+        var rows: [[RecognizedLine]] = []
+        for line in lines.sorted(by: { $0.middle < $1.middle }) {
+            // Fragments of one written line overlap vertically by more than half.
+            if let last = rows.last, let anchor = last.first,
+               abs(anchor.middle - line.middle) < min(anchor.height, line.height) * 0.5 {
+                rows[rows.count - 1].append(line)
+            } else {
+                rows.append([line])
+            }
+        }
+        guard !rows.isEmpty else { return "" }
+        let middles = rows.map { row in row.map(\.middle).reduce(0, +) / Double(row.count) }
+        let gaps = zip(middles.dropFirst(), middles).map { $0 - $1 }
+        let usual = gaps.sorted().dropLast(gaps.count / 2).last ?? 0
+
+        var out = ""
+        for (i, row) in rows.enumerated() {
+            let text = row.sorted { $0.x < $1.x }.map { $0.text.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+            if i > 0 {
+                let newParagraph = rows.count > 2 && gaps[i - 1] > usual * 1.7
+                if newParagraph {
+                    out += "\n"
+                } else if out.hasSuffix("-"), out.dropLast().last?.isLetter == true, text.first?.isLowercase == true {
+                    out.removeLast()
+                } else {
+                    out += " "
+                }
+            }
+            out += text
+        }
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

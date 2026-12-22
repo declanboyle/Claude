@@ -4,13 +4,23 @@ on:
     paths: ["enchanted-diary/**", ".github/workflows/enchanted-diary.yml"]
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: enchanted-diary
 jobs:
-  probe:
-    runs-on: macos-15
+  server:
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - run: |
-          ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list devices available | grep -i ipad
-          echo hello > probe.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: probe, path: probe.txt }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test && npm run build
+        working-directory: enchanted-diary/server
+      - run: docker build server
+  core:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path DiaryCore
