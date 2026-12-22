@@ -30,16 +30,16 @@ jobs:
   app:
     name: app (${{ matrix.name }})
     needs: device-build
-    runs-on: macos-15
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: unit, device: "iPad Pro 11-inch (M4)", only: EnchantedDiaryTests }
-          - { name: journey 11, device: "iPad Pro 11-inch (M4)", only: EnchantedDiaryUITests }
-          - { name: journey mini, device: "iPad mini (A17 Pro)", only: EnchantedDiaryUITests/JourneyTests/testTheWholeJourney }
-          - { name: journey 13, device: "iPad Pro 13-inch (M4)", only: EnchantedDiaryUITests/JourneyTests/testTheWholeJourney }
+          - { name: unit, on: macos-15, device: "iPad Pro 11-inch (M4)", only: EnchantedDiaryTests }
+          - { name: journey 11, on: macos-15, device: "iPad Pro 11-inch (M4)", only: EnchantedDiaryUITests }
+          - { name: journey mini, on: macos-15-intel, device: "iPad mini (A17 Pro)", only: EnchantedDiaryUITests/JourneyTests/testTheWholeJourney }
+          - { name: journey 13, on: macos-15-intel, device: "iPad Pro 13-inch (M4)", only: EnchantedDiaryUITests/JourneyTests/testTheWholeJourney }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
