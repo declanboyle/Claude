@@ -4,6 +4,9 @@ on:
     paths: ["enchanted-diary/**", ".github/workflows/enchanted-diary.yml"]
 permissions:
   contents: read
+concurrency:
+  group: enchanted-diary-${{ github.ref }}
+  cancel-in-progress: true
 defaults:
   run:
     working-directory: enchanted-diary
@@ -26,6 +29,7 @@ jobs:
       - run: swift test --package-path DiaryCore
   app:
     name: app (${{ matrix.name }})
+    needs: device-build
     runs-on: macos-15
     timeout-minutes: 60
     strategy:

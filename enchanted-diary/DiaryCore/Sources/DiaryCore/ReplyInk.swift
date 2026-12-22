@@ -35,6 +35,8 @@ public struct ReplyLayout: Sendable, Equatable {
     public var lines: [InkLine]
     /// Seconds the pen needs at natural speed.
     public var duration: Double
+    public init(lines: [InkLine] = [], duration: Double = 0) { self.lines = lines; self.duration = duration }
+
     public var pageCount: Int { (lines.last?.page ?? 0) + 1 }
 
     public func bottom(onPage page: Int) -> Double? {

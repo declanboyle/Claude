@@ -41,7 +41,8 @@ final class DiaryController {
     private(set) var pageIndex = 0
     private(set) var pageCount = 1
     private(set) var hasUnsentInk = false
-    private(set) var canUndo = false, canRedo = false
+    private(set) var canUndo = false
+    private(set) var canRedo = false
     /// The pen is on the page, or was a moment ago.
     private(set) var isWriterBusy = false
     private(set) var pageIsBlank = true
