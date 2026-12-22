@@ -99,8 +99,8 @@ written, so the pen can start before the reply has finished arriving.
 alters the strokes.
 
 **Handwriting is read by Vision on the iPad.** Vision is good with print and unreliable with cursive, and can be confidently wrong,
-so its result is also checked against a dictionary. When it is in doubt, an image of the entry goes to Claude to be read, if you
-allow that, and otherwise the diary asks you. It does not answer words it is unsure of.
+so the ink is read twice, at two sizes, and the result checked against a dictionary and against the ink it leaves unread. When the readings are in doubt, an image of the entry goes to Claude to be read, if you
+allow that, and otherwise the diary asks you. A wrong reading can still get past all of that, which is what **What the diary read** is for.
 
 **Memory lives on the iPad.** For each entry, the app picks out earlier passages that share its subject or fall in the time it mentions
 ("last week", "three days ago") and sends those along with the facts you have approved. The model is told that this is all it remembers.

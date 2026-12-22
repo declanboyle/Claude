@@ -127,7 +127,7 @@ struct TranscriptView: View {
                         Button("Done") { model.diary.correct(entry, to: text); editing = nil }
                     } else {
                         Text(entry.text).font(Style.body).foregroundStyle(Style.text)
-                        Button("Correct") { text = entry.text; editing = entry }.font(.footnote)
+                        Button("Edit what was read") { text = entry.text; editing = entry }.font(.footnote)
                     }
                     if !entry.replyText.isEmpty {
                         Text(entry.replyText).font(Style.body).italic().foregroundStyle(Color(uiColor: entry.replyInk.color))
