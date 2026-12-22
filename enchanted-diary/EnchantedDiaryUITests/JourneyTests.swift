@@ -16,7 +16,7 @@ final class JourneyTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        guard let run = testRun, !run.hasSucceeded else { return }
+        guard let run = testRun, run.totalFailureCount > 0 else { return }
         await MainActor.run {
             picture("failure \(name.filter(\.isLetter))")
             for line in app.debugDescription.split(separator: "\n").prefix(120) { print("TREE|\(line)") }
@@ -168,6 +168,7 @@ final class JourneyTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         try await Task.sleep(for: .seconds(2))
         picture("09-landscape")
+        try check(app.windows.firstMatch.frame.width > app.windows.firstMatch.frame.height, "the app turns with the iPad")
         try check(app.windows.firstMatch.frame.contains(app.buttons["Library"].frame), "the controls stay on screen when turned")
         XCUIDevice.shared.orientation = .portrait
         try await Task.sleep(for: .seconds(1))

@@ -23,7 +23,7 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    TextField("Name", text: $preferences.personality.name, prompt: Text("None"))
+                    TextField("A name for the diary", text: $preferences.personality.name)
                         .onChange(of: preferences.personality.name) { _, name in
                             if name.count > 40 { preferences.personality.name = String(name.prefix(40)) }
                         }
@@ -123,7 +123,7 @@ private struct InkPicker: View {
 
 /// A line in the diary's own hand.
 struct HandSample: View {
-    var text = "I have been waiting to hear from you."
+    var text = "I hoped that you would write."
     let hand: PenHand.ID
     let ink: DiaryInk
     let paper: DiaryPaper

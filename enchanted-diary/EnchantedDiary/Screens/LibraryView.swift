@@ -13,7 +13,7 @@ struct LibraryView: View {
             List {
                 if query.isEmpty {
                     ForEach(conversations) { conversation in
-                        row(conversation, preview: preview(of: conversation)) { model.diary.open(conversation) }
+                        row(conversation, preview: preview(of: conversation), reply: conversation.orderedEntries.first?.replyText) { model.diary.open(conversation) }
                             .swipeActions { Button("Delete") { doomed = conversation }.tint(Color(uiColor: DiaryInk.oxblood.color)) }
                             .contextMenu { Button("Delete", systemImage: "trash", role: .destructive) { doomed = conversation } }
                     }
@@ -70,7 +70,7 @@ struct LibraryView: View {
         }
     }
 
-    private func row(_ conversation: Conversation, preview: String, open: @escaping () -> Void) -> some View {
+    private func row(_ conversation: Conversation, preview: String, reply: String? = nil, open: @escaping () -> Void) -> some View {
         Button {
             open()
             model.showsLibrary = false
@@ -79,6 +79,10 @@ struct LibraryView: View {
                 Text(conversation.startedAt.formatted(date: .long, time: .shortened))
                     .font(.footnote).foregroundStyle(Style.faint)
                 Text(preview).font(Style.body).foregroundStyle(Style.text).lineLimit(2).multilineTextAlignment(.leading)
+                if let reply, !reply.isEmpty {
+                    Text(reply.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+                        .font(.system(.callout, design: .serif)).italic().foregroundStyle(Style.control).lineLimit(1)
+                }
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)

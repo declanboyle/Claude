@@ -68,6 +68,8 @@ struct DiaryScreen: View {
                      diary.pageIndex + 1 < diary.pageCount ? "Next page" : "New page") { diary.turnForward() }
                     .disabled(!diary.canTurnForward)
             }
+            // In landscape the page runs on beneath these.
+            .background(Capsule().fill(Color(uiColor: model.preferences.paper.color).opacity(0.9)))
         }
     }
 
