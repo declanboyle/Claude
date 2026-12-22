@@ -38,6 +38,14 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(judge([line("?", 0)]), Reading(text: "?", verdict: .clear))
         XCTAssertEqual(judge([line("~.", 0)]).verdict, .doubtful)
     }
+    func testDoubtsAReadingThatLeavesInkUnread() {
+        let lines = [RecognizedLine(text: "am last week", confidence: 1, x: 0, y: 0, width: 100, height: 20)]
+        let within = (0..<10).map { (x: Double($0) * 10, y: 10.0) }, beyond = (0..<10).map { (x: 200 + Double($0) * 10, y: 10.0) }
+        XCTAssertEqual(ReadingJudge.inkRead(within, in: lines), 1)
+        XCTAssertEqual(ReadingJudge.inkRead(within + beyond, in: lines), 0.5)
+        XCTAssertEqual(ReadingJudge.judge(lines, inkRead: 1) { _ in true }.verdict, .clear)
+        XCTAssertEqual(ReadingJudge.judge(lines, inkRead: 0.5) { _ in true }.verdict, .doubtful)
+    }
     func testJoiningPages() {
         let clear = Reading(text: "a", verdict: .clear), none = Reading(text: "", verdict: .illegible)
         XCTAssertEqual(Reading.joining([clear, clear]), Reading(text: "a\na", verdict: .clear))

@@ -512,6 +512,9 @@ final class DiaryController {
 
     private func tick(_ elapsed: Double) {
         guard var live else { return }
+        #if DEBUG
+        ticks += 1
+        #endif
         let entry = live.entry
         let writesSlowly = preferences.animates && !live.hurried && !UIAccessibility.isReduceMotionEnabled
 
@@ -555,6 +558,15 @@ final class DiaryController {
 
         if live.arrived, live.time >= live.layout.duration { finishWriting() }
     }
+
+    #if DEBUG
+    /// For tests that need to say where the pen had got to.
+    var penState: String {
+        guard let live else { return "no pen" }
+        return "pen at \(live.time) of \(live.layout.duration), \(live.layout.lines.count) lines, arrived \(live.arrived), \(ticks) ticks"
+    }
+    @ObservationIgnored private var ticks = 0
+    #endif
 
     private func finishWriting() {
         guard let live else { return }
@@ -659,5 +671,11 @@ private final class BackgroundTime {
 private final class ClockTarget: NSObject {
     private let action: (Double) -> Void
     init(_ action: @escaping (Double) -> Void) { self.action = action }
-    @objc func tick(_ link: CADisplayLink) { action(min(link.targetTimestamp - link.timestamp, 0.1)) }
+    private var last: CFTimeInterval?
+    /// Counts the time that really passed, so the pen keeps its pace when frames are dropped, but does not leap after a stall.
+    @objc func tick(_ link: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        action(min(now - (last ?? now), 0.25))
+        last = now
+    }
 }

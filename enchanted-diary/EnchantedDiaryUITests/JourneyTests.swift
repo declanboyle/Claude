@@ -15,6 +15,14 @@ final class JourneyTests: XCTestCase {
         }
     }
 
+    override func tearDown() async throws {
+        guard let run = testRun, !run.hasSucceeded else { return }
+        await MainActor.run {
+            picture("failure \(name.filter(\.isLetter))")
+            for line in app.debugDescription.split(separator: "\n").prefix(120) { print("TREE|\(line)") }
+        }
+    }
+
     private func provider(_ command: String) async throws {
         _ = try await URLSession.shared.data(from: URL(string: "http://127.0.0.1:8788/\(command)")!)
     }

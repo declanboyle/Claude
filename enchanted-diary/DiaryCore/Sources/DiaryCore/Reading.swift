@@ -35,14 +35,15 @@ public struct Reading: Sendable, Equatable {
 
 public enum ReadingJudge {
     /// Assembles recognised lines into text and decides whether to trust it.
+    /// `inkRead` is the share of the ink lying within those lines: words skipped by recognition leave no other trace.
     /// `isWord` should answer whether a lowercase word is in the dictionary.
-    public static func judge(_ lines: [RecognizedLine], isWord: (String) -> Bool) -> Reading {
+    public static func judge(_ lines: [RecognizedLine], inkRead: Double = 1, isWord: (String) -> Bool) -> Reading {
         let text = assemble(lines)
         guard text.contains(where: \.isLetter) || text.contains(where: \.isNumber) else {
             // A lone "?" or "!" is a perfectly good entry.
             let marks = text.trimmingCharacters(in: .whitespacesAndNewlines)
             let isMark = !marks.isEmpty && marks.allSatisfy { "?!".contains($0) }
-            return Reading(text: marks, verdict: isMark ? .clear : marks.isEmpty ? .illegible : .doubtful)
+            return Reading(text: marks, verdict: isMark && inkRead >= 0.85 ? .clear : marks.isEmpty ? .illegible : .doubtful)
         }
         let letters = lines.reduce(0) { $0 + $1.text.count }
         let confidence = lines.reduce(0) { $0 + $1.confidence * Double($1.text.count) } / Double(max(letters, 1))
@@ -57,8 +58,21 @@ public enum ReadingJudge {
         let unknown = checkable.filter { !isWord($0.lowercased().replacingOccurrences(of: "’", with: "'")) }.count
         let unknownShare = checkable.isEmpty ? 0 : Double(unknown) / Double(checkable.count)
 
-        let trusted = confidence >= 0.4 && (unknownShare <= 0.2 || (unknown == 1 && checkable.count >= 3))
+        let trusted = confidence >= 0.4 && inkRead >= 0.85 && (unknownShare <= 0.2 || (unknown == 1 && checkable.count >= 3))
         return Reading(text: text, verdict: trusted ? .clear : .doubtful)
+    }
+
+    /// The share of `points` on the ink that fall within, or just outside, a recognised line.
+    public static func inkRead(_ points: [(x: Double, y: Double)], in lines: [RecognizedLine]) -> Double {
+        guard !points.isEmpty else { return 1 }
+        let read = points.filter { point in
+            lines.contains { line in
+                let slack = line.height * 0.35
+                return point.x >= line.x - slack && point.x <= line.x + line.width + slack
+                    && point.y >= line.y - slack && point.y <= line.y + line.height + slack
+            }
+        }
+        return Double(read.count) / Double(points.count)
     }
 
     /// Puts lines in reading order, joining wrapped lines and keeping paragraph breaks.

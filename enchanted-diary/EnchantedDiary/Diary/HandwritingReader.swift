@@ -13,9 +13,20 @@ enum HandwritingReader {
             return Reading(text: "", verdict: .illegible)
         }
         let lines = try await recognize(image)
+        // Where the ink is, in the image's coordinates.
+        let bounds = area(of: ink), scale = Double(image.width) / bounds.width
+        let points = ink.strokes.flatMap { stroke -> [(x: Double, y: Double)] in
+            // An erased part is still in the path, but no longer inside the mask.
+            let left = stroke.mask == nil ? Array(stroke.path.interpolatedPoints(by: .distance(6)))
+                : stroke.maskedPathRanges.flatMap { Array(stroke.path.interpolatedPoints(in: $0, by: .distance(6))) }
+            return left.map { point -> (x: Double, y: Double) in
+                let place = point.location.applying(stroke.transform)
+                return (x: (place.x - bounds.minX) * scale, y: (place.y - bounds.minY) * scale)
+            }
+        }
         let checker = UITextChecker()
         let languages = checkerLanguages()
-        return ReadingJudge.judge(lines) { word in
+        return ReadingJudge.judge(lines, inkRead: ReadingJudge.inkRead(points, in: lines)) { word in
             let range = NSRange(location: 0, length: word.utf16.count)
             return languages.contains {
                 checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: $0).location == NSNotFound
@@ -29,6 +40,8 @@ enum HandwritingReader {
         return available.filter { language in wanted.contains { language.hasPrefix($0) } }
     }
 
+    private static func area(of ink: PKDrawing) -> CGRect { ink.bounds.insetBy(dx: -36, dy: -36) }
+
     /// Black ink on white, whatever the writer chose, because that is what recognition reads best.
     static func image(of ink: PKDrawing, longestSide: Double, scale: Double) -> UIImage? {
         let plain = PKDrawing(strokes: ink.strokes.map { stroke in
@@ -36,7 +49,7 @@ enum HandwritingReader {
             stroke.ink = PKInk(stroke.ink.inkType, color: .black)
             return stroke
         })
-        let bounds = plain.bounds.insetBy(dx: -36, dy: -36)
+        let bounds = area(of: ink)
         guard !bounds.isEmpty, !bounds.isInfinite else { return nil }
         let scale = min(scale, longestSide / max(bounds.width, bounds.height))
         var strokes = UIImage()

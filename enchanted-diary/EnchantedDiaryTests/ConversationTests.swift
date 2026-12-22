@@ -54,7 +54,7 @@ final class ConversationTests: XCTestCase {
     private func wait(_ what: String, timeout: Double = 30, until condition: () -> Bool) async throws {
         let end = Date.now.addingTimeInterval(timeout)
         while !condition() {
-            if Date.now > end { XCTFail("timed out: \(what), phase \(diary.phase), notice \(String(describing: diary.notice))"); throw CancellationError() }
+            if Date.now > end { XCTFail("timed out: \(what), phase \(diary.phase), notice \(String(describing: diary.notice)), \(diary.penState)"); throw CancellationError() }
             try await Task.sleep(for: .milliseconds(20))
         }
     }
@@ -63,6 +63,7 @@ final class ConversationTests: XCTestCase {
         XCTAssertTrue(diary.canAsk)
         diary.ask()
         try await wait("an answer") { diary.phase == .idle }
+        if let doubt = diary.doubt { XCTFail("the writing was not read: \(doubt.reading)"); throw CancellationError() }
     }
 
     private func keepPicture(_ name: String) {
