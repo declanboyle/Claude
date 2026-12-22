@@ -55,6 +55,12 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(verdict("TELL ME WHY", width: 550), .clear)
         XCTAssertEqual(verdict("Hi", width: 90), .clear)
     }
+    func testAgreement() {
+        XCTAssertEqual(ReadingJudge.agreement("What makes a good life?", "what makes a good life"), 1)
+        XCTAssertEqual(ReadingJudge.agreement("a a b", "a b c"), 2.0 / 3, accuracy: 1e-9)
+        XCTAssertEqual(ReadingJudge.agreement("some ass", ""), 0)
+        XCTAssertEqual(ReadingJudge.agreement("?", "?"), 1)
+    }
     func testJoiningPages() {
         let clear = Reading(text: "a", verdict: .clear), none = Reading(text: "", verdict: .illegible)
         XCTAssertEqual(Reading.joining([clear, clear]), Reading(text: "a\na", verdict: .clear))

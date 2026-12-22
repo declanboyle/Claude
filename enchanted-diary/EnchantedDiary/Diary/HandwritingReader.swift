@@ -26,12 +26,18 @@ enum HandwritingReader {
         }
         let checker = UITextChecker()
         let languages = checkerLanguages()
-        return ReadingJudge.judge(lines, inkRead: ReadingJudge.inkRead(points, in: lines)) { word in
+        var reading = ReadingJudge.judge(lines, inkRead: ReadingJudge.inkRead(points, in: lines)) { word in
             let range = NSRange(location: 0, length: word.utf16.count)
             return languages.contains {
                 checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: $0).location == NSNotFound
             }
         }
+        // Vision can invent a fluent sentence and be sure of it. Show it the same ink at another size before believing it.
+        if reading.verdict == .clear, let smaller = self.image(of: ink, longestSide: 2400, scale: 1.7)?.cgImage {
+            let again = ReadingJudge.judge(try await recognize(smaller)) { _ in true }
+            if ReadingJudge.agreement(reading.text, again.text) < 0.7 { reading.verdict = .doubtful }
+        }
+        return reading
     }
 
     private static func checkerLanguages() -> [String] {

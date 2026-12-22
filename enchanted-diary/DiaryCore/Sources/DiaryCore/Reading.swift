@@ -66,6 +66,22 @@ public enum ReadingJudge {
         return Reading(text: text, verdict: trusted ? .clear : .doubtful)
     }
 
+    /// How far two readings of the same ink contain the same words, from 0 to 1.
+    /// A right reading comes out the same however the ink is shown; an invented one rarely does.
+    public static func agreement(_ a: String, _ b: String) -> Double {
+        func words(_ text: String) -> [String] { text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) }
+        let first = words(a)
+        var second = words(b)
+        let most = max(first.count, second.count)
+        guard most > 0 else { return a == b ? 1 : 0 }
+        let shared = first.filter { word in
+            guard let index = second.firstIndex(of: word) else { return false }
+            second.remove(at: index)
+            return true
+        }
+        return Double(shared.count) / Double(most)
+    }
+
     /// The share of `points` on the ink that fall within, or just outside, a recognised line.
     public static func inkRead(_ points: [(x: Double, y: Double)], in lines: [RecognizedLine]) -> Double {
         guard !points.isEmpty else { return 1 }
